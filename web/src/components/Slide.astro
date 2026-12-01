@@ -8,9 +8,13 @@ interface Props {
   total: number
   altBase: string
   eager?: boolean
+  /** First slide: the target of the page-transition photo morph. The layer is on the
+   *  slide wrapper, not the <img>: Chrome aborts the whole transition when the arriving
+   *  page's named element is an image that hasn't loaded yet. */
+  hero?: boolean
 }
 
-const {slide, index, total, altBase, eager = false} = Astro.props
+const {slide, index, total, altBase, eager = false, hero = false} = Astro.props
 const FULL = [750, 1200, 1800, 2400]
 const HALF = [600, 900, 1200, 1800]
 const alt = (n: number) => `${altBase}, photo ${index + 1}${slide.images.length > 1 ? String.fromCharCode(97 + n) : ''}`
@@ -20,7 +24,7 @@ const leftFills = slide.layout === 'double-split-left-cover'
 ---
 
 <section
-  class:list={['slide', `slide--${slide.layout}`]}
+  class:list={['slide', `slide--${slide.layout}`, {'vt-hero': hero}]}
   data-slide={index}
   hidden={index !== 0}
   aria-roledescription="slide"

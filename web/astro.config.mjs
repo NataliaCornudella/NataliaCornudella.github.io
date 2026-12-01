@@ -24,6 +24,7 @@ export default defineConfig({
     // so visitors never hit Sanity's CDN (or its bandwidth quota).
     domains: ['cdn.sanity.io'],
   },
+  devToolbar: {enabled: false},
   build: {
     inlineStylesheets: 'auto',
   },

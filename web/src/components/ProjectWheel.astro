@@ -32,8 +32,9 @@ const order =
       order.map((index, pos) => {
         const p = projects[index]
         const clone = variant === 'loop' && pos >= n
+        // --i staggers the entrance of the items that start on screen (the loop starts on its 2nd copy)
         return (
-          <li aria-hidden={clone ? 'true' : undefined}>
+          <li aria-hidden={clone ? 'true' : undefined} style={`--i:${variant === 'loop' ? Math.max(0, pos - n) : pos}`}>
             <a
               class:list={['wheel__item', {'is-active': index === active}]}
               href={`/projects/${p.slug}/`}

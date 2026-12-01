@@ -12,7 +12,7 @@ const projects = await getProjects()
     <div class="home-slider" data-home-slider aria-live="polite">
       {
         projects.map((p, i) => (
-          <figure class="home-slide" data-slide={i} hidden={i !== 0}>
+          <figure class:list={['home-slide', {'is-current': i === 0}]} data-slide={i} hidden={i !== 0}>
             <Photo
               photo={p.cover}
               fallbackAlt={`${p.title} — ${p.client}, ${p.year}`}
@@ -30,7 +30,7 @@ const projects = await getProjects()
 </Base>
 
 <script>
-  import {attachGestures, warm} from '../scripts/gestures'
+  import {attachGestures, crossfade, warm} from '../scripts/gestures'
 
   const slider = document.querySelector<HTMLElement>('[data-home-slider]')!
   const slides = [...slider.querySelectorAll<HTMLElement>('[data-slide]')]
@@ -40,50 +40,68 @@ const projects = await getProjects()
   let current = 0
   let shown = 0
 
-  const display = (i: number) => {
+  const display = (i: number, quick = false) => {
     if (i === shown) return
-    slides[shown].hidden = true
-    slides[i].hidden = false
+    crossfade(slides[shown], slides[i], quick ? {duration: 180} : undefined)
     shown = i
   }
 
-  const scrollWheelTo = (i: number, smooth = true) => {
-    const target = items[i]
-    wheel.scrollTo({left: target.offsetLeft - items[0].offsetLeft, behavior: smooth ? 'smooth' : 'instant'})
-  }
+  // ---- Project list ("wheel") ---------------------------------------------
+  // The list is rendered twice in a row (items[0..n-1] and items[n..2n-1]) so it can loop.
+  // The scroll position is kept within the middle band [½ copy, 1½ copies) by jumping exactly
+  // one copy width (invisible, both copies look the same). Jumps only ever happen *before* an
+  // animated scroll starts, never during one: a jump mid-animation cancels it, which is what
+  // froze the list after wrapping from the last project back to the first.
+  // Measured on screen (offsetLeft breaks while the items run their entrance animation)
+  const leftOf = (p: number) => items[p].getBoundingClientRect().left - items[0].getBoundingClientRect().left
+  const copyWidth = () => leftOf(n)
+  let animating = false
+  let settleTimer: number | undefined
 
-  const go = (i: number) => {
-    current = (i + n) % n
+  const recentre = () => {
+    const w = copyWidth()
+    if (wheel.scrollLeft >= w * 1.5) wheel.scrollLeft -= w
+    else if (wheel.scrollLeft < w * 0.5) wheel.scrollLeft += w
+  }
+  const settle = () => {
+    animating = false
+    window.clearTimeout(settleTimer)
+  }
+  const scrollWheelTo = (index: number) => {
+    recentre()
+    // Of the two copies of the active item, animate to the one closest to where we are
+    const [a, b] = [leftOf(index), leftOf(index + n)]
+    const target = Math.abs(a - wheel.scrollLeft) <= Math.abs(b - wheel.scrollLeft) ? a : b
+    animating = true
+    wheel.scrollTo({left: target, behavior: 'smooth'})
+    window.clearTimeout(settleTimer)
+    settleTimer = window.setTimeout(settle, 900) // fallback where `scrollend` isn't supported
+  }
+  wheel.addEventListener('scrollend', settle)
+  // When the visitor scrolls the list by hand, loop it seamlessly
+  wheel.addEventListener('scroll', () => !animating && recentre(), {passive: true})
+  wheel.scrollLeft = copyWidth() // start on the second copy, so it can scroll left too
+
+  // ---- Slider --------------------------------------------------------------
+  const go = (dir: 1 | -1) => {
+    current = (current + dir + n) % n
     display(current)
     items.forEach((el) => el.classList.toggle('is-active', Number(el.dataset.index) === current))
     scrollWheelTo(current)
     warm([slides[(current + 1) % n], slides[(current - 1 + n) % n]])
   }
 
-  attachGestures(slider, {next: () => go(current + 1), prev: () => go(current - 1)})
+  attachGestures(slider, {next: () => go(1), prev: () => go(-1)})
 
   // Hovering a project title previews its cover
   items.forEach((el) => {
     el.addEventListener('mouseenter', () => {
       const i = Number(el.dataset.index)
       warm([slides[i]])
-      display(i)
+      display(i, true)
     })
-    el.addEventListener('mouseleave', () => display(current))
+    el.addEventListener('mouseleave', () => display(current, true))
   })
-
-  // Endless horizontal scroll: the list is doubled, so jump back by one copy when past it
-  wheel.addEventListener(
-    'scroll',
-    () => {
-      const half = items[n].offsetLeft - items[0].offsetLeft
-      if (wheel.scrollLeft >= half) wheel.scrollLeft -= half
-      else if (wheel.scrollLeft <= 0) wheel.scrollLeft += half
-    },
-    {passive: true},
-  )
-  // Start at the first item of the first copy (scrollLeft 0 would wrap)
-  requestAnimationFrame(() => (wheel.scrollLeft = 1))
 
   warm([slides[1], slides[n - 1]])
 </script>

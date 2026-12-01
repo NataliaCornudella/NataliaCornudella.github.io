@@ -18,10 +18,21 @@ const {photo, fallbackAlt, widths, sizes, class: className, eager = false, style
 const {src, width, height} = photoSource(photo)
 const usable = widths.filter((w) => w < width).concat(width)
 // Hotspot → object-position, so "fill" layouts crop around the editor's focal point
-const objectPosition = photo.hotspot
-  ? `object-position:${(photo.hotspot.x * 100).toFixed(1)}% ${(photo.hotspot.y * 100).toFixed(1)}%`
+const focal = photo.hotspot
+  ? `${(photo.hotspot.x * 100).toFixed(1)}% ${(photo.hotspot.y * 100).toFixed(1)}%`
   : undefined
-const style = [objectPosition, extraStyle].filter(Boolean).join(';') || undefined
+// Tiny blurred preview from Sanity (~1 KB, inlined) painted behind the photo until it
+// loads, so a page never reveals white boxes. Sizing/position rules: img[data-lqip] in CSS.
+const lqip = photo.asset.metadata.lqip
+const style =
+  [
+    focal && `object-position:${focal}`,
+    lqip && `background-image:url(${lqip})`,
+    lqip && focal && `background-position:${focal}`,
+    extraStyle,
+  ]
+    .filter(Boolean)
+    .join(';') || undefined
 ---
 
 <Image
@@ -38,4 +49,5 @@ const style = [objectPosition, extraStyle].filter(Boolean).join(';') || undefine
   fetchpriority={eager ? 'high' : undefined}
   decoding="async"
   style={style}
+  data-lqip={lqip ? '' : undefined}
 />

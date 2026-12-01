@@ -23,15 +23,25 @@
   --fg: #000;
   --muted: #808080;
   --chip: #e0e0e0;
+  /* Translucent controls (slide counter, index view switch) */
+  --glass-bg: rgb(128 128 128 / 0.25);
+  --glass-bg-strong: rgb(128 128 128 / 0.6);
+  --glass-fg: rgb(96 96 96);
   --gap: 0.625rem; /* 10px */
   --gap-l: 1.25rem; /* 20px */
-  --ease: 0.3s ease-out;
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); /* quick start, soft landing */
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease: 0.35s var(--ease-out);
+  --snap: cubic-bezier(0.2, 0, 0, 1); /* index view switch (matches index.astro) */
+  --fade: 0.4s;
   color-scheme: light;
 }
 :root[data-theme='dark'] {
   --bg: #000;
   --fg: #fff;
   --chip: #333;
+  --glass-fg: rgb(190 190 190);
   color-scheme: dark;
 }
 @media (max-width: 1512px) {
@@ -57,6 +67,8 @@
 }
 
 html {
+  /* Painting the background on <html> too keeps a solid backdrop behind the nav's blend */
+  background: var(--bg);
   scrollbar-width: none;
   scroll-behavior: smooth;
 }
@@ -252,9 +264,10 @@ button {
 }
 .home-slide,
 .slide {
-  width: 100%;
-  height: 100%;
+  position: absolute;
+  inset: 0;
 }
+/* Slide changes are animated in scripts/gestures.ts (crossfade) */
 
 .img-contain,
 .img-cover {
@@ -263,6 +276,15 @@ button {
 }
 .img-contain {
   object-fit: contain;
+}
+/* Blurred placeholder (see Photo.astro) laid out exactly like the photo will be */
+img[data-lqip] {
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+}
+img[data-lqip].img-cover {
+  background-size: cover;
 }
 .img-cover {
   object-fit: cover;
@@ -304,18 +326,15 @@ button {
   z-index: 1000;
   padding: 0.3125rem 0.4375rem 0.25rem;
   border-radius: 1.25rem;
-  background: rgb(128 128 128 / 0.25);
+  background: var(--glass-bg);
   -webkit-backdrop-filter: blur(5px);
   backdrop-filter: blur(5px);
-  color: rgb(96 96 96);
+  color: var(--glass-fg);
   font-size: 0.75rem;
   line-height: 0.875rem;
   font-variant-numeric: tabular-nums;
 }
 
-:root[data-theme='dark'] .slide-counter {
-  color: rgb(190 190 190);
-}
 .project:has(.related:not([hidden])) .slide-counter {
   display: none;
 }
@@ -352,7 +371,9 @@ button {
   flex-direction: column;
   gap: var(--gap);
   height: 100%;
-  transition: transform 0.3s ease-in-out;
+  transition:
+    transform 0.3s ease-in-out,
+    gap 0.38s var(--snap); /* in step with the view switch */
 }
 .card:hover {
   opacity: 1;
@@ -364,9 +385,6 @@ button {
   align-items: flex-end;
   min-height: 0;
   overflow: hidden;
-  transition:
-    max-height 0.2s ease-in-out,
-    opacity 0.3s ease-in-out;
 }
 .card__img {
   width: 100%;
@@ -375,12 +393,10 @@ button {
 }
 .card__info {
   display: block;
-  max-height: 6.25rem;
   overflow: hidden;
   color: var(--muted);
   opacity: 0.5;
   transition:
-    max-height 0.2s ease-in-out,
     opacity 0.3s ease-in-out,
     color 0.3s ease-in-out;
 }
@@ -392,7 +408,13 @@ button {
 /* --------------------------------------------------------------------------
    Index page
    -------------------------------------------------------------------------- */
+/* Short content (e.g. the titles-only view) keeps the About section at the bottom of the screen */
+.page-projects {
+  display: flex;
+  flex-direction: column;
+}
 .grid-page {
+  flex: 1;
   padding-top: 3.75rem;
 }
 .grid {
@@ -401,10 +423,10 @@ button {
   gap: var(--gap);
   padding: var(--gap);
 }
+/* Views: 2 = images only, 3 = titles only. The switch is animated with a view transition. */
 .grid[data-view='2'] .card__info,
 .grid[data-view='3'] .card__media {
-  max-height: 0;
-  opacity: 0;
+  display: none;
 }
 .grid[data-view='2'] .card,
 .grid[data-view='3'] .card {
@@ -421,31 +443,41 @@ button {
   gap: 0.3125rem;
   padding: var(--gap);
 }
+/* Translucent "glass" circles, same look as the slide counter on project pages */
 .view-switch__btn,
 .view-switch__cycle {
   width: 1.25rem;
   height: 1.25rem;
   border-radius: 50%;
-  background: var(--chip);
-  color: var(--fg);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+  color: var(--glass-fg);
   font-size: 0.75rem;
   line-height: 1;
   padding-top: 0.0625rem;
-  transition: all 0.2s ease-in-out;
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.2s var(--ease-out);
 }
 .view-switch__btn[aria-pressed='true'],
 .view-switch__btn:not([aria-pressed='true']):hover {
-  background: var(--fg);
-  color: var(--bg);
+  background: var(--glass-bg-strong);
+  color: #fff;
+}
+.view-switch__btn:not([aria-pressed='true']):hover {
+  transform: scale(1.06);
 }
 .view-switch:hover .view-switch__btn[aria-pressed='true']:not(:hover) {
-  background: var(--chip);
-  color: var(--fg);
+  background: var(--glass-bg);
+  color: var(--glass-fg);
 }
 .view-switch__cycle {
   display: none;
-  background: var(--fg);
-  color: var(--bg);
+  background: var(--glass-bg-strong);
+  color: #fff;
   font-size: 0.625rem;
 }
 
@@ -466,7 +498,7 @@ button {
   visibility: hidden;
   transition:
     transform var(--ease),
-    visibility 0s 0.3s;
+    visibility 0s 0.35s;
 }
 .info-open .info--overlay {
   transform: none;
@@ -593,8 +625,10 @@ button {
   .pair {
     flex-direction: column;
   }
-  .img-cover--desktop-only {
+  .img-cover--desktop-only,
+  img[data-lqip].img-cover--desktop-only {
     object-fit: contain;
+    background-size: contain;
   }
 
   .related {
@@ -650,6 +684,158 @@ button {
   }
 }
 
+/* ==========================================================================
+   Motion
+   ========================================================================== */
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes drop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-1rem);
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* ---- Page transitions (Chrome, Edge, Safari 18.2+) ---------------------- */
+  /* The @view-transition opt-in is inline in Base.astro's <head> (see the note there) */
+  /* Whole page: the old page stays solid underneath while the new one fades in on top.
+     There is always an opaque page behind the nav, so its "difference" blend never loses
+     its backdrop (which made it flash white). Normal blending instead of the default
+     plus-lighter, which assumes both sides fade. */
+  ::view-transition {
+    background: var(--bg);
+  }
+  html:active-view-transition-type(page)::view-transition-old(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  html:active-view-transition-type(page)::view-transition-new(root) {
+    animation: fade-in 0.3s var(--ease-out) both;
+    mix-blend-mode: normal;
+  }
+  /* The photo you clicked grows into the project's first photo */
+  ::view-transition-group(hero) {
+    animation-duration: 0.42s;
+    animation-timing-function: var(--ease-out);
+  }
+  ::view-transition-old(hero),
+  ::view-transition-new(hero) {
+    height: 100%;
+    object-fit: contain;
+    overflow: clip;
+  }
+  .vt-hero {
+    view-transition-name: hero;
+  }
+
+  /* The nav, slide counter and bottom titles get their own layers so they stay above
+     the morphing photo. Snapshots lose mix-blend-mode, so it's re-applied to the layer. */
+  .site-header {
+    view-transition-name: site-header;
+  }
+  .wheel {
+    view-transition-name: wheel;
+  }
+  /* NOTE: never name .slide-counter (or anything with backdrop-filter): Chrome then
+     aborts the whole page transition and cuts to the new page. */
+  ::view-transition-group(site-header),
+  ::view-transition-group(wheel) {
+    mix-blend-mode: difference;
+  }
+  /* The nav is identical from page to page (only a link label changes), so it doesn't
+     animate at all: the new one is shown from the first frame, nothing fades or moves. */
+  ::view-transition-group(site-header),
+  ::view-transition-new(site-header) {
+    animation: none;
+  }
+  ::view-transition-old(site-header) {
+    animation: none;
+    opacity: 0;
+  }
+  ::view-transition-group(wheel) {
+    animation-duration: 0.32s;
+    animation-timing-function: var(--ease-out);
+  }
+
+  /* Theme switch: a slow, soft crossfade */
+  html:active-view-transition-type(theme)::view-transition-old(root),
+  html:active-view-transition-type(theme)::view-transition-new(root) {
+    animation-duration: 0.35s;
+    animation-timing-function: var(--ease-in-out);
+  }
+
+  /* ---- Entrances ---------------------------------------------------------- */
+  /* Never animate opacity/transform on <body> or <html>: it isolates the page and the
+     nav's "difference" blend then has no backdrop (white nav on white page). Entrances
+     use `backwards` fill so nothing keeps animating — and holding layers — once done. */
+
+  /* Index: projects drop in one by one */
+  .grid > li {
+    animation: drop-in 0.5s var(--ease-out) backwards;
+    animation-delay: calc(min(var(--i, 0), 20) * 22ms + 0.05s);
+  }
+  /* Project titles along the bottom rise in */
+  .wheel__track > li {
+    animation: rise-in 0.45s var(--ease-out) backwards;
+    animation-delay: calc(min(var(--i, 0), 12) * 22ms + 0.12s);
+  }
+  .info--inline {
+    animation: fade-in 0.5s var(--ease-out) 0.25s backwards;
+  }
+
+  /* Up next: backdrop fades, cards rise in one by one */
+  .related:not([hidden]) {
+    animation: fade-in 0.28s var(--ease-out) backwards;
+  }
+  .related.is-leaving {
+    animation: fade-out 0.2s var(--ease-in-out) both;
+  }
+  .related:not([hidden]) li {
+    animation: rise-in 0.42s var(--ease-out) backwards;
+    animation-delay: calc(var(--i, 0) * 40ms + 0.05s);
+  }
+  .related.is-leaving li {
+    animation: none;
+  }
+
+  /* ---- Small touches ------------------------------------------------------ */
+  .card__img {
+    transition:
+      transform 0.4s var(--ease-out),
+      filter 0.4s var(--ease-out);
+  }
+  .card:hover .card__img {
+    transform: scale(1.015);
+  }
+  .nav-links a,
+  .logo,
+  .info a,
+  .not-found a {
+    transition: opacity 0.25s ease;
+  }
+  .wheel__item {
+    transition:
+      opacity 0.25s ease,
+      transform 0.25s var(--ease-out);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -658,5 +844,7 @@ button {
   *::before,
   *::after {
     transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
   }
 }

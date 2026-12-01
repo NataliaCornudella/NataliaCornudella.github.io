@@ -35,7 +35,7 @@ const views = [
     <ul class="grid" data-grid data-view="1">
       {
         projects.map((p, i) => (
-          <li>
+          <li style={`--i:${i}`}>
             <ProjectCard
               project={p}
               number={i + 1}
@@ -49,25 +49,105 @@ const views = [
 </Base>
 
 <script>
-  const grid = document.querySelector<HTMLElement>('[data-grid]')!
-  const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-view]')]
-  const cycle = document.querySelector<HTMLButtonElement>('[data-view-cycle]')!
+  import {reducedMotion} from '../../scripts/gestures'
 
-  const KEY = 'gridView'
-  const setView = (v: string) => {
+  const grid = document.querySelector<HTMLElement>('[data-grid]')!
+  const buttons = [...document.querySelectorAll<HTMLButtonElement>('.view-switch__btn')]
+  const cycle = document.querySelector<HTMLButtonElement>('[data-view-cycle]')!
+  const cards = [...grid.querySelectorAll<HTMLElement>('.card')]
+
+  const apply = (v: string) => {
     grid.dataset.view = v
     buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === v)))
     cycle.textContent = v
-    try {
-      sessionStorage.setItem(KEY, v)
-    } catch {}
+  }
+
+  // ---- Animated view switch ---------------------------------------------------
+  // Views: 1 = photos + titles, 2 = photos only, 3 = titles only.
+  // Everything happens at once, with one duration and one easing: the part that goes away
+  // shrinks its height to 0 while fading and lifting, the part that appears grows from 0
+  // while fading in and dropping into place. Because heights change continuously, the rest
+  // of the grid reflows frame by frame, so photos and titles visibly adapt to each other.
+  // The real elements are animated, so photos are never re-rendered (no blink).
+  type Part = 'media' | 'info'
+  const shows = (v: string): Record<Part, boolean> => ({media: v !== '3', info: v !== '2'})
+  const DISPLAY: Record<Part, string> = {media: 'flex', info: 'block'}
+  const els = cards.map((c) => ({
+    media: c.querySelector<HTMLElement>('.card__media')!,
+    info: c.querySelector<HTMLElement>('.card__info')!,
+  }))
+  const EASE = 'cubic-bezier(0.2, 0, 0, 1)' // same curve for every part (--snap in global.css)
+  const DURATION = 380 // ms, matches the card gap transition in global.css
+  const LIFT = 'translateY(-0.6rem)'
+
+  let cleanups: (() => void)[] = []
+  const finishRunning = () => {
+    cleanups.forEach((fn) => fn())
+    cleanups = []
+  }
+
+  const setView = (v: string) => {
+    finishRunning() // a click mid-animation jumps the previous switch to its end
+    const from = grid.dataset.view!
+    if (v === from) return
+    if (reducedMotion() || !Element.prototype.animate) return apply(v)
+
+    const A = shows(from)
+    const B = shows(v)
+    const parts: Part[] = ['media', 'info']
+    const leaving = parts.filter((p) => A[p] && !B[p])
+    const entering = parts.filter((p) => !A[p] && B[p])
+
+    // Heights of what's leaving, measured before the switch
+    const before = els.map((e) => leaving.map((p) => e[p].getBoundingClientRect().height))
+    apply(v)
+    // fill: forwards holds the last frame until the cleanup runs (no one-frame flash)
+    const opts: KeyframeAnimationOptions = {duration: DURATION, easing: EASE, fill: 'forwards'}
+
+    els.forEach((e, i) => {
+      leaving.forEach((p, j) => {
+        const el = e[p]
+        el.style.display = DISPLAY[p] // keep it in the layout while it collapses
+        el.style.overflow = 'hidden'
+        // Opacity starts from its current value (titles are semi-transparent)
+        // flex-grow eases to 0 too, so photos that fill out a row's height shrink smoothly
+        const a = el.animate(
+          [{height: `${before[i][j]}px`}, {height: '0px', opacity: 0, transform: LIFT, flexGrow: 0}],
+          opts,
+        )
+        const done = () => {
+          a.cancel()
+          el.style.display = ''
+          el.style.overflow = ''
+        }
+        a.onfinish = done
+        cleanups.push(done)
+      })
+      entering.forEach((p) => {
+        const el = e[p]
+        const h = el.getBoundingClientRect().height
+        el.style.overflow = 'hidden'
+        const a = el.animate(
+          [{height: '0px', opacity: 0, transform: LIFT, flexGrow: 0}, {height: `${h}px`, transform: 'none'}],
+          opts,
+        )
+        const done = () => {
+          a.cancel()
+          el.style.overflow = ''
+        }
+        a.onfinish = done
+        cleanups.push(done)
+      })
+    })
   }
 
   buttons.forEach((b) => b.addEventListener('click', () => setView(b.dataset.view!)))
   cycle.addEventListener('click', () => setView(String((Number(grid.dataset.view) % 3) + 1)))
 
-  try {
-    const saved = sessionStorage.getItem(KEY)
-    if (saved && /^[123]$/.test(saved)) setView(saved)
-  } catch {}
+  // The index always opens in view 1, also when coming back with the browser's back button
+  addEventListener('pageshow', (e) => {
+    if (!e.persisted) return
+    finishRunning()
+    apply('1')
+  })
 </script>

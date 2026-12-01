@@ -9,7 +9,6 @@ interface Props {
   sizes: string
 }
 const {project, number, sizes} = Astro.props
-const lqip = project.cover.asset.metadata.lqip
 ---
 
 <a class="card" href={`/projects/${project.slug}/`}>
@@ -20,7 +19,6 @@ const lqip = project.cover.asset.metadata.lqip
       widths={[320, 480, 720, 960]}
       sizes={sizes}
       class="card__img"
-      style={lqip ? `background-image:url(${lqip})` : undefined}
     />
   </span>
   <span class="card__info">

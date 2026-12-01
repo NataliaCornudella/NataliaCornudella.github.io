@@ -27,6 +27,18 @@ const canonical = new URL(Astro.url.pathname, Astro.site)
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Page transitions opt-in. Inline, first thing in <head>: Chrome checks for it at the
+         very first frame, and when it lived in the external stylesheet Chrome sometimes
+         checked before that file applied ("ViewTransition opt-in disabled") and cut to the
+         new page with a flash. Animations themselves are in global.css. -->
+    <style is:inline>
+      @media (prefers-reduced-motion: no-preference) {
+        @view-transition {
+          navigation: auto;
+          types: page;
+        }
+      }
+    </style>
     <title>{fullTitle}</title>
     {desc && <meta name="description" content={desc} />}
     <link rel="canonical" href={canonical} />
@@ -60,6 +72,14 @@ const canonical = new URL(Astro.url.pathname, Astro.site)
           document.documentElement.dataset.theme = 'light'
         }
       })()
+    </script>
+    <!-- Chrome/Edge: fetch the next page's HTML on hover. Prefetch only — NOT prerender:
+         navigating to a page that's being prerendered makes Chrome drop the view
+         transition and cut to the new page (a white flash). -->
+    <script type="speculationrules" is:inline>
+      {
+        "prefetch": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": "/*.html"}}]}, "eagerness": "moderate"}]
+      }
     </script>
     <slot name="head" />
   </head>

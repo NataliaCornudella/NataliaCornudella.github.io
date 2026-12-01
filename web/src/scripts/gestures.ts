@@ -1,10 +1,11 @@
-// Click-left/right, arrow keys and swipe navigation for the sliders.
+// Click-left/right, arrow keys and swipe navigation for the sliders, plus slide crossfades.
 
 type Handlers = {next: () => void; prev: () => void}
 
 const SWIPE_THRESHOLD = 50
 
 const infoOpen = () => document.documentElement.classList.contains('info-open')
+export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export function attachGestures(area: HTMLElement, {next, prev}: Handlers) {
   // Click halves + matching cursor
@@ -64,4 +65,42 @@ export function warm(slides: (Element | undefined)[]) {
       img.loading = 'eager'
     })
   }
+}
+
+/**
+ * Crossfade between slides, both starting at the same time. The new photo fades in on top
+ * with a quick ease-out; the old one underneath fades out a bit faster (OUT_SHARE), so it
+ * clears quickly without leaving a white gap. Only the slides involved are displayed; the rest stay
+ * `hidden`, so lazy images elsewhere don't load.
+ */
+const running = new WeakMap<HTMLElement, Animation[]>()
+const IN_EASE = 'cubic-bezier(0.2, 0, 0, 1)'
+const OUT_EASE = 'cubic-bezier(0.4, 0, 0.6, 1)'
+const OUT_SHARE = 0.75 // old photo fades out in 3/4 of the time (0.24s of the 0.32s slide change)
+
+export function crossfade(from: HTMLElement | undefined, to: HTMLElement, {duration = 320} = {}) {
+  if (from === to) return
+  const parent = to.parentElement!
+  const fromVisible = !!from && !from.hidden
+  // Fast clicking: end whatever is still fading and hide everything but the target
+  running.get(parent)?.forEach((a) => a.cancel())
+  parent.querySelectorAll<HTMLElement>(':scope > *').forEach((el) => {
+    if (el !== to) el.hidden = true
+    el.classList.toggle('is-current', el === to)
+  })
+  to.hidden = false
+  if (!from || !fromVisible || reducedMotion() || !to.animate) return
+
+  from.hidden = false // keep it on screen while it fades out
+  to.style.zIndex = '1' // new photo on top
+  const a = from.animate({opacity: 0}, {duration: duration * OUT_SHARE, easing: OUT_EASE, fill: 'forwards'})
+  const b = to.animate([{opacity: 0}, {opacity: 1}], {duration, easing: IN_EASE})
+  running.set(parent, [a, b])
+  a.finished
+    .then(() => {
+      from.hidden = true
+      a.cancel()
+      to.style.zIndex = ''
+    })
+    .catch(() => (to.style.zIndex = ''))
 }

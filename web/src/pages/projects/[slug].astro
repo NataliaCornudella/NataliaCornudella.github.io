@@ -40,14 +40,14 @@ const description =
     <p class="slide-counter" aria-live="polite"><span data-counter>1 / {total}</span></p>
 
     <div class="project-slider" data-project-slider aria-roledescription="carousel" aria-label={project.title}>
-      {project.slides.map((s, i) => <Slide slide={s} index={i} total={total} altBase={altBase} eager={i === 0} />)}
+      {project.slides.map((s, i) => <Slide slide={s} index={i} total={total} altBase={altBase} eager={i === 0} hero={i === 0} />)}
     </div>
 
     <section class="related" data-related hidden aria-label="More projects">
       <ul class="related__grid">
         {
-          next.map((i) => (
-            <li>
+          next.map((i, k) => (
+            <li style={`--i:${k}`}>
               <ProjectCard project={projects[i]} number={i + 1} sizes="(max-width: 768px) 50vw, 25vw" />
             </li>
           ))
@@ -60,7 +60,7 @@ const description =
 </Base>
 
 <script>
-  import {attachGestures, warm} from '../../scripts/gestures'
+  import {attachGestures, crossfade, reducedMotion, warm} from '../../scripts/gestures'
 
   const slider = document.querySelector<HTMLElement>('[data-project-slider]')!
   const slides = [...slider.querySelectorAll<HTMLElement>('[data-slide]')]
@@ -70,16 +70,30 @@ const description =
   let current = 0
 
   const show = (i: number) => {
-    slides[current].hidden = true
+    crossfade(slides[current], slides[i])
     current = i
-    slides[current].hidden = false
     counter.textContent = `${current + 1} / ${n}`
     warm([slides[current + 1], slides[current - 1]])
   }
 
   const showRelated = (open: boolean) => {
-    related.hidden = !open
-    if (open) warm([related])
+    if (open) {
+      warm([related])
+      related.classList.remove('is-leaving')
+      related.hidden = false
+      return
+    }
+    if (reducedMotion()) return void (related.hidden = true)
+    related.classList.add('is-leaving')
+    related.addEventListener(
+      'animationend',
+      () => {
+        if (!related.classList.contains('is-leaving')) return
+        related.classList.remove('is-leaving')
+        related.hidden = true
+      },
+      {once: true},
+    )
   }
 
   attachGestures(slider, {
