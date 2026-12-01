@@ -1,0 +1,84 @@
+---
+import type {Settings} from '../sanity/queries'
+
+interface Props {
+  settings: Settings
+  /** overlay: slides up over the page (home, project). inline: sits at the bottom of the page (index). */
+  mode: 'overlay' | 'inline'
+}
+
+const {settings, mode} = Astro.props
+const telHref = settings.phone ? `tel:${settings.phone.replace(/\s/g, '').replace(/^00/, '+')}` : undefined
+const igHandle = settings.instagram?.match(/instagram\.com\/([^/?#]+)/)?.[1]
+const year = new Date().getFullYear()
+const credits = {label: 'www.acanovas.info', href: 'https://www.acanovas.info/'}
+---
+
+<footer
+  id="information"
+  class:list={['info', `info--${mode}`]}
+  data-info-panel={mode}
+  aria-label="Information"
+  tabindex="-1"
+>
+  <div class="info__inner">
+    <div class="info__col">
+      <p class="info__bio">{settings.bio}</p>
+      <p class="info__credits info__credits--desktop">
+        Design and Development, <a href={credits.href}>{credits.label}</a>
+      </p>
+    </div>
+
+    <div class="info__col">
+      <div class="info__lists">
+        {
+          settings.clients?.length ? (
+            <section>
+              <h2 class="info__label">Selected clients</h2>
+              <ul>
+                {settings.clients.map((c) => (
+                  <li>{c}</li>
+                ))}
+              </ul>
+            </section>
+          ) : null
+        }
+        <section>
+          <h2 class="info__label">Contact</h2>
+          <ul>
+            {settings.email && (
+              <li>
+                <a href={`mailto:${settings.email}`}>{settings.email}</a>
+              </li>
+            )}
+            {telHref && (
+              <li>
+                <a href={telHref}>{settings.phone}</a>
+              </li>
+            )}
+            {settings.instagram && (
+              <li>
+                <a href={settings.instagram} rel="me noopener" target="_blank">
+                  @{igHandle ?? 'instagram'}
+                </a>
+              </li>
+            )}
+          </ul>
+        </section>
+      </div>
+      <div class="info__footer">
+        <p>© {year}, All rights reserved</p>
+        <p class="info__credits info__credits--mobile">
+          Design and Development, <a href={credits.href}>{credits.label}</a>
+        </p>
+      </div>
+    </div>
+  </div>
+  {
+    mode === 'overlay' && (
+      <button class="info__close" type="button" data-info-close>
+        Close
+      </button>
+    )
+  }
+</footer>

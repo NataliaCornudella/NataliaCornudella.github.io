@@ -1,0 +1,95 @@
+---
+import Base from '../../layouts/Base.astro'
+import Slide from '../../components/Slide.astro'
+import ProjectWheel from '../../components/ProjectWheel.astro'
+import ProjectCard from '../../components/ProjectCard.astro'
+import {getProjects, type Project} from '../../sanity/queries'
+
+export async function getStaticPaths() {
+  const projects = await getProjects()
+  return projects.map((project, index) => ({params: {slug: project.slug}, props: {index}}))
+}
+
+const {index} = Astro.props as {index: number}
+const projects = await getProjects()
+const project: Project = projects[index]
+const total = project.slides.length
+// "Up next": the following four projects in the site's order
+const next = [1, 2, 3, 4].map((k) => (index + k) % projects.length).filter((i) => i !== index)
+const altBase = `${project.title} — ${project.client}, ${project.year}`
+const description =
+  project.description || `${project.title} for ${project.client} (${project.year}), photographed by Natàlia Cornudella.`
+---
+
+<Base page="project" title={project.title} description={description} image={project.cover}>
+  <script
+    slot="head"
+    type="application/ld+json"
+    set:html={JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'CreativeWork',
+      name: project.title,
+      dateCreated: project.year,
+      creator: {'@type': 'Person', name: 'Natàlia Cornudella', jobTitle: 'Photographer'},
+      sourceOrganization: project.client,
+    })}
+  />
+
+  <main class="project" data-info-push>
+    <h1 class="visually-hidden">{project.title}</h1>
+    <p class="slide-counter" aria-live="polite"><span data-counter>1 / {total}</span></p>
+
+    <div class="project-slider" data-project-slider aria-roledescription="carousel" aria-label={project.title}>
+      {project.slides.map((s, i) => <Slide slide={s} index={i} total={total} altBase={altBase} eager={i === 0} />)}
+    </div>
+
+    <section class="related" data-related hidden aria-label="More projects">
+      <ul class="related__grid">
+        {
+          next.map((i) => (
+            <li>
+              <ProjectCard project={projects[i]} number={i + 1} sizes="(max-width: 768px) 50vw, 25vw" />
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+  </main>
+
+  <ProjectWheel projects={projects} active={index} variant="rotated" />
+</Base>
+
+<script>
+  import {attachGestures, warm} from '../../scripts/gestures'
+
+  const slider = document.querySelector<HTMLElement>('[data-project-slider]')!
+  const slides = [...slider.querySelectorAll<HTMLElement>('[data-slide]')]
+  const counter = document.querySelector<HTMLElement>('[data-counter]')!
+  const related = document.querySelector<HTMLElement>('[data-related]')!
+  const n = slides.length
+  let current = 0
+
+  const show = (i: number) => {
+    slides[current].hidden = true
+    current = i
+    slides[current].hidden = false
+    counter.textContent = `${current + 1} / ${n}`
+    warm([slides[current + 1], slides[current - 1]])
+  }
+
+  const showRelated = (open: boolean) => {
+    related.hidden = !open
+    if (open) warm([related])
+  }
+
+  attachGestures(slider, {
+    next: () => {
+      if (!related.hidden) return
+      current < n - 1 ? show(current + 1) : showRelated(true)
+    },
+    // From "up next", going back returns to the last photo
+    prev: () => (!related.hidden ? showRelated(false) : current > 0 && show(current - 1)),
+  })
+
+  warm([slides[1]])
+</script>

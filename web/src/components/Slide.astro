@@ -1,0 +1,68 @@
+---
+import type {Slide} from '../sanity/queries'
+import Photo from './Photo.astro'
+
+interface Props {
+  slide: Slide
+  index: number
+  total: number
+  altBase: string
+  eager?: boolean
+}
+
+const {slide, index, total, altBase, eager = false} = Astro.props
+const FULL = [750, 1200, 1800, 2400]
+const HALF = [600, 900, 1200, 1800]
+const alt = (n: number) => `${altBase}, photo ${index + 1}${slide.images.length > 1 ? String.fromCharCode(97 + n) : ''}`
+const [a, b] = slide.images
+const isPair = slide.layout.startsWith('double') && b
+const leftFills = slide.layout === 'double-split-left-cover'
+---
+
+<section
+  class:list={['slide', `slide--${slide.layout}`]}
+  data-slide={index}
+  hidden={index !== 0}
+  aria-roledescription="slide"
+  aria-label={`${index + 1} of ${total}`}
+>
+  {
+    isPair ? (
+      <div class:list={['pair', leftFills ? 'pair--first-fills' : 'pair--second-fills']}>
+        <div class="pair__half">
+          <Photo
+            photo={a}
+            fallbackAlt={alt(0)}
+            widths={HALF}
+            sizes="(max-width: 768px) 100vw, 50vw"
+            class={leftFills ? 'img-cover' : 'img-inset'}
+            eager={eager}
+          />
+        </div>
+        <div class="pair__half">
+          <Photo
+            photo={b}
+            fallbackAlt={alt(1)}
+            widths={HALF}
+            sizes="(max-width: 768px) 100vw, 50vw"
+            class={leftFills ? 'img-inset' : 'img-cover'}
+            eager={eager}
+          />
+        </div>
+      </div>
+    ) : slide.layout === 'single-contain-with-margin' ? (
+      <div class="with-margin">
+        <Photo photo={a} fallbackAlt={alt(0)} widths={FULL} sizes="90vw" class="img-contain" eager={eager} />
+      </div>
+    ) : (
+      <Photo
+        photo={a}
+        fallbackAlt={alt(0)}
+        widths={FULL}
+        sizes="100vw"
+        class={slide.layout === 'single-cover' ? 'img-cover img-cover--desktop-only' : 'img-contain'}
+        eager={eager}
+      />
+    )
+  }
+</section>

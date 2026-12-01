@@ -1,0 +1,89 @@
+---
+import Base from '../layouts/Base.astro'
+import Photo from '../components/Photo.astro'
+import ProjectWheel from '../components/ProjectWheel.astro'
+import {getProjects} from '../sanity/queries'
+
+const projects = await getProjects()
+---
+
+<Base page="home" bodyClass="page-home">
+  <main class="home" data-info-push>
+    <div class="home-slider" data-home-slider aria-live="polite">
+      {
+        projects.map((p, i) => (
+          <figure class="home-slide" data-slide={i} hidden={i !== 0}>
+            <Photo
+              photo={p.cover}
+              fallbackAlt={`${p.title} — ${p.client}, ${p.year}`}
+              widths={[750, 1200, 1800, 2400]}
+              sizes="100vw"
+              class="img-contain"
+              eager={i === 0}
+            />
+          </figure>
+        ))
+      }
+    </div>
+  </main>
+  <ProjectWheel projects={projects} active={0} variant="loop" />
+</Base>
+
+<script>
+  import {attachGestures, warm} from '../scripts/gestures'
+
+  const slider = document.querySelector<HTMLElement>('[data-home-slider]')!
+  const slides = [...slider.querySelectorAll<HTMLElement>('[data-slide]')]
+  const wheel = document.querySelector<HTMLElement>('[data-wheel="loop"]')!
+  const items = [...wheel.querySelectorAll<HTMLAnchorElement>('.wheel__item')]
+  const n = slides.length
+  let current = 0
+  let shown = 0
+
+  const display = (i: number) => {
+    if (i === shown) return
+    slides[shown].hidden = true
+    slides[i].hidden = false
+    shown = i
+  }
+
+  const scrollWheelTo = (i: number, smooth = true) => {
+    const target = items[i]
+    wheel.scrollTo({left: target.offsetLeft - items[0].offsetLeft, behavior: smooth ? 'smooth' : 'instant'})
+  }
+
+  const go = (i: number) => {
+    current = (i + n) % n
+    display(current)
+    items.forEach((el) => el.classList.toggle('is-active', Number(el.dataset.index) === current))
+    scrollWheelTo(current)
+    warm([slides[(current + 1) % n], slides[(current - 1 + n) % n]])
+  }
+
+  attachGestures(slider, {next: () => go(current + 1), prev: () => go(current - 1)})
+
+  // Hovering a project title previews its cover
+  items.forEach((el) => {
+    el.addEventListener('mouseenter', () => {
+      const i = Number(el.dataset.index)
+      warm([slides[i]])
+      display(i)
+    })
+    el.addEventListener('mouseleave', () => display(current))
+  })
+
+  // Endless horizontal scroll: the list is doubled, so jump back by one copy when past it
+  wheel.addEventListener(
+    'scroll',
+    () => {
+      const half = items[n].offsetLeft - items[0].offsetLeft
+      if (wheel.scrollLeft >= half) wheel.scrollLeft -= half
+      else if (wheel.scrollLeft <= 0) wheel.scrollLeft += half
+    },
+    {passive: true},
+  )
+  // Start at the first item of the first copy (scrollLeft 0 would wrap)
+  requestAnimationFrame(() => (wheel.scrollLeft = 1))
+
+  warm([slides[1], slides[n - 1]])
+</script>

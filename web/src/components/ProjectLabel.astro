@@ -1,0 +1,19 @@
+---
+import type {Project} from '../sanity/queries'
+
+interface Props {
+  project: Pick<Project, 'title' | 'client' | 'year'>
+  number: number
+}
+const {project, number} = Astro.props
+---
+
+<span class="label">
+  <span class="label__number">{String(number).padStart(2, '0')}</span>
+  <span class="label__content">
+    <span class="label__title">{project.title}</span>
+    <span class="label__details">
+      <span>{project.client}</span> / <span>{project.year}</span>
+    </span>
+  </span>
+</span>

@@ -1,0 +1,41 @@
+---
+import {Image} from 'astro:assets'
+import type {Photo} from '../sanity/queries'
+import {photoSource} from '../sanity/image'
+
+interface Props {
+  photo: Photo
+  /** Fallback alt text when the editor left it empty */
+  fallbackAlt: string
+  widths: number[]
+  sizes: string
+  class?: string
+  eager?: boolean
+  style?: string
+}
+
+const {photo, fallbackAlt, widths, sizes, class: className, eager = false, style: extraStyle} = Astro.props
+const {src, width, height} = photoSource(photo)
+const usable = widths.filter((w) => w < width).concat(width)
+// Hotspot → object-position, so "fill" layouts crop around the editor's focal point
+const objectPosition = photo.hotspot
+  ? `object-position:${(photo.hotspot.x * 100).toFixed(1)}% ${(photo.hotspot.y * 100).toFixed(1)}%`
+  : undefined
+const style = [objectPosition, extraStyle].filter(Boolean).join(';') || undefined
+---
+
+<Image
+  src={src}
+  width={width}
+  height={height}
+  widths={[...new Set(usable)]}
+  sizes={sizes}
+  format="webp"
+  quality={80}
+  alt={photo.alt || fallbackAlt}
+  class={className}
+  loading={eager ? 'eager' : 'lazy'}
+  fetchpriority={eager ? 'high' : undefined}
+  decoding="async"
+  style={style}
+/>

@@ -1,0 +1,51 @@
+---
+import type {Project} from '../sanity/queries'
+import ProjectLabel from './ProjectLabel.astro'
+
+interface Props {
+  projects: Project[]
+  /** Index (in `projects`) of the active project */
+  active: number
+  /**
+   * loop: home page. The list is doubled so it can scroll endlessly and items preview their cover on hover.
+   * rotated: project page. The list starts at the current project and fades out to the right.
+   */
+  variant: 'loop' | 'rotated'
+}
+
+const {projects, active, variant} = Astro.props
+const n = projects.length
+const order =
+  variant === 'rotated'
+    ? projects.map((_, i) => (active + i) % n)
+    : [...projects.keys(), ...projects.keys()]
+---
+
+<nav
+  class:list={['wheel', `wheel--${variant}`]}
+  aria-label="Projects"
+  data-wheel={variant}
+  data-info-push
+>
+  <ol class="wheel__track">
+    {
+      order.map((index, pos) => {
+        const p = projects[index]
+        const clone = variant === 'loop' && pos >= n
+        return (
+          <li aria-hidden={clone ? 'true' : undefined}>
+            <a
+              class:list={['wheel__item', {'is-active': index === active}]}
+              href={`/projects/${p.slug}/`}
+              data-index={index}
+              tabindex={clone ? -1 : undefined}
+              aria-current={index === active && !clone && variant === 'rotated' ? 'page' : undefined}
+            >
+              <ProjectLabel project={p} number={index + 1} />
+            </a>
+          </li>
+        )
+      })
+    }
+  </ol>
+</nav>

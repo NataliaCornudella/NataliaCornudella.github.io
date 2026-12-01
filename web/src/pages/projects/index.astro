@@ -1,0 +1,73 @@
+---
+import Base from '../../layouts/Base.astro'
+import ProjectCard from '../../components/ProjectCard.astro'
+import {getProjects} from '../../sanity/queries'
+
+const projects = await getProjects()
+const views = [
+  {id: '1', label: 'Images and titles'},
+  {id: '2', label: 'Images only'},
+  {id: '3', label: 'Titles only'},
+]
+---
+
+<Base page="projects" title="Index" bodyClass="page-projects">
+  <div class="view-switch" role="group" aria-label="Grid view" data-view-switch>
+    {
+      views.map((v, i) => (
+        <button
+          type="button"
+          class="view-switch__btn"
+          data-view={v.id}
+          aria-pressed={i === 0 ? 'true' : 'false'}
+          aria-label={v.label}
+          title={v.label}
+        >
+          {v.id}
+        </button>
+      ))
+    }
+    <button type="button" class="view-switch__cycle" data-view-cycle aria-label="Change grid view">1</button>
+  </div>
+
+  <main class="grid-page">
+    <h1 class="visually-hidden">Projects</h1>
+    <ul class="grid" data-grid data-view="1">
+      {
+        projects.map((p, i) => (
+          <li>
+            <ProjectCard
+              project={p}
+              number={i + 1}
+              sizes="(max-width: 768px) 34vw, (max-width: 1512px) 20vw, 16vw"
+            />
+          </li>
+        ))
+      }
+    </ul>
+  </main>
+</Base>
+
+<script>
+  const grid = document.querySelector<HTMLElement>('[data-grid]')!
+  const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-view]')]
+  const cycle = document.querySelector<HTMLButtonElement>('[data-view-cycle]')!
+
+  const KEY = 'gridView'
+  const setView = (v: string) => {
+    grid.dataset.view = v
+    buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === v)))
+    cycle.textContent = v
+    try {
+      sessionStorage.setItem(KEY, v)
+    } catch {}
+  }
+
+  buttons.forEach((b) => b.addEventListener('click', () => setView(b.dataset.view!)))
+  cycle.addEventListener('click', () => setView(String((Number(grid.dataset.view) % 3) + 1)))
+
+  try {
+    const saved = sessionStorage.getItem(KEY)
+    if (saved && /^[123]$/.test(saved)) setView(saved)
+  } catch {}
+</script>

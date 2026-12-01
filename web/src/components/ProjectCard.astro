@@ -1,0 +1,29 @@
+---
+import type {Project} from '../sanity/queries'
+import Photo from './Photo.astro'
+import ProjectLabel from './ProjectLabel.astro'
+
+interface Props {
+  project: Project
+  number: number
+  sizes: string
+}
+const {project, number, sizes} = Astro.props
+const lqip = project.cover.asset.metadata.lqip
+---
+
+<a class="card" href={`/projects/${project.slug}/`}>
+  <span class="card__media">
+    <Photo
+      photo={project.cover}
+      fallbackAlt={`${project.title} — ${project.client}`}
+      widths={[320, 480, 720, 960]}
+      sizes={sizes}
+      class="card__img"
+      style={lqip ? `background-image:url(${lqip})` : undefined}
+    />
+  </span>
+  <span class="card__info">
+    <ProjectLabel project={project} number={number} />
+  </span>
+</a>

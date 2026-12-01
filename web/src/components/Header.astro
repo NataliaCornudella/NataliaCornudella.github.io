@@ -1,0 +1,27 @@
+---
+interface Props {
+  page: 'home' | 'projects' | 'project'
+}
+const {page} = Astro.props
+---
+
+<header class="site-header">
+  <nav class="main-nav" aria-label="Main">
+    {
+      page === 'home' ? (
+        <h1 class="logo">Natàlia Cornudella</h1>
+      ) : (
+        <a class="logo" href="/">
+          Natàlia Cornudella
+        </a>
+      )
+    }
+    <div class="nav-links">
+      {page === 'projects' ? <a href="/">Home</a> : <a href="/projects/">Index</a>}
+      <a href="#information" data-info-toggle aria-controls="information" aria-expanded="false">
+        Information
+      </a>
+    </div>
+  </nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Toggle dark mode"></button>
+</header>
