@@ -10,3 +10,4 @@ studio/schema.json
 .DS_Store
 *.log
 .claude/
+web/scripts/.preview/

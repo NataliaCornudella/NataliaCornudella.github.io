@@ -64,6 +64,18 @@ if (panel?.dataset.infoPanel === 'overlay') {
   window.addEventListener('resize', () => isOpen() && setOpen(true))
 }
 
+// ---- Photo placeholders ------------------------------------------------------
+// The blurred preview behind each photo (see Photo.astro) is only for while it loads. Once
+// the photo is in, drop it: its slightly different proportions would otherwise peek out
+// around the photo's edges as a faint coloured frame.
+const dropPlaceholder = (img: HTMLImageElement) => {
+  img.style.backgroundImage = 'none'
+}
+document.querySelectorAll<HTMLImageElement>('img[data-lqip]').forEach((img) => {
+  if (img.complete && img.naturalWidth) dropPlaceholder(img)
+  else img.addEventListener('load', () => dropPlaceholder(img), {once: true})
+})
+
 // ---- Page transitions --------------------------------------------------------
 // Cross-document view transitions are switched on in CSS (@view-transition). Here we pick
 // which photo on the outgoing page morphs into the first photo of the project being opened
