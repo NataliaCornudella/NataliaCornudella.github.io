@@ -3,6 +3,22 @@
 const root = document.documentElement
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
+// ---- Blurred placeholders ------------------------------------------------------
+// Each photo has a blurred preview painted behind it until it loads (see Photo.astro).
+// Once the real photo is there the preview is removed: photos are letterboxed inside their
+// box, and a leftover preview shows as a coloured fringe around the photo's own border.
+const clearPlaceholder = (img: HTMLImageElement) => {
+  img.style.backgroundImage = 'none'
+  img.removeAttribute('data-lqip')
+}
+document.querySelectorAll<HTMLImageElement>('img[data-lqip]').forEach((img) => {
+  if (img.complete && img.naturalWidth) clearPlaceholder(img)
+  else {
+    img.addEventListener('load', () => clearPlaceholder(img), {once: true})
+    img.addEventListener('error', () => clearPlaceholder(img), {once: true})
+  }
+})
+
 // ---- Theme -----------------------------------------------------------------
 document.querySelector('[data-theme-toggle]')?.addEventListener('click', () => {
   const next = root.dataset.theme === 'dark' ? 'light' : 'dark'
@@ -63,18 +79,6 @@ if (panel?.dataset.infoPanel === 'overlay') {
   })
   window.addEventListener('resize', () => isOpen() && setOpen(true))
 }
-
-// ---- Photo placeholders ------------------------------------------------------
-// The blurred preview behind each photo (see Photo.astro) is only for while it loads. Once
-// the photo is in, drop it: its slightly different proportions would otherwise peek out
-// around the photo's edges as a faint coloured frame.
-const dropPlaceholder = (img: HTMLImageElement) => {
-  img.style.backgroundImage = 'none'
-}
-document.querySelectorAll<HTMLImageElement>('img[data-lqip]').forEach((img) => {
-  if (img.complete && img.naturalWidth) dropPlaceholder(img)
-  else img.addEventListener('load', () => dropPlaceholder(img), {once: true})
-})
 
 // ---- Page transitions --------------------------------------------------------
 // Cross-document view transitions are switched on in CSS (@view-transition). Here we pick
