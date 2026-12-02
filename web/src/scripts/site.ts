@@ -33,7 +33,9 @@ document.querySelector('[data-theme-toggle]')?.addEventListener('click', () => {
   }
   // Soft crossfade between themes where supported
   if (document.startViewTransition && !reduced()) {
-    document.startViewTransition({update: apply, types: ['theme']})
+    const t = document.startViewTransition({update: apply, types: ['theme']})
+    root.classList.add('vt-running')
+    t.finished.finally(() => root.classList.remove('vt-running'))
   } else apply()
 })
 
@@ -84,6 +86,17 @@ if (panel?.dataset.infoPanel === 'overlay') {
 // Cross-document view transitions are switched on in CSS (@view-transition). Here we pick
 // which photo on the outgoing page morphs into the first photo of the project being opened
 // (that photo carries `view-transition-name: hero`, see .vt-hero).
+// While any transition runs, `html.vt-running` switches off the slide counter's blur: Chrome cancels
+// a transition if a layer it captures has a backdrop blur, and the counter needs its own layer so
+// it stays above the photo layer instead of hiding behind it.
+const whileRunning = (vt: ViewTransition | null | undefined) => {
+  if (!vt) return
+  root.classList.add('vt-running')
+  vt.finished.finally(() => root.classList.remove('vt-running'))
+}
+window.addEventListener('pageswap', (e) => whileRunning((e as Event & {viewTransition: ViewTransition | null}).viewTransition))
+window.addEventListener('pagereveal', (e) => whileRunning((e as Event & {viewTransition: ViewTransition | null}).viewTransition))
+
 let lastLink: HTMLAnchorElement | null = null
 document.addEventListener('pointerdown', (e) => (lastLink = (e.target as Element).closest('a')), {capture: true})
 document.addEventListener('keydown', (e) => {
@@ -99,12 +112,20 @@ window.addEventListener('pageswap', (event) => {
   document.querySelectorAll<HTMLElement>('.vt-hero').forEach((el) => (el.style.viewTransitionName = 'none'))
 
   const to = new URL(e.activation.entry.url)
+  // Back to the home page: the photo on screen crossfades into the home slide (same full-screen box)
+  if (to.pathname === '/') {
+    const shown = document.querySelector<HTMLElement>('.project-slider .slide:not([hidden])')
+    if (shown) shown.style.viewTransitionName = 'hero'
+    return
+  }
   if (!/^\/projects\/[^/]+\/?$/.test(to.pathname)) return
   let img: HTMLElement | null = null
-  if (lastLink && new URL(lastLink.href).pathname === to.pathname) {
-    // A card: its own photo. A title in the home list: the cover currently on screen.
-    img = lastLink.querySelector('img') ?? document.querySelector('.home-slide.is-current img')
-  }
+  // A card on the index: its own photo, which grows into the project's first slide.
+  if (lastLink && new URL(lastLink.href).pathname === to.pathname) img = lastLink.querySelector('img')
+  // From the home page (a title in the list, the slider's centre zone, or Enter): the whole
+  // full-screen home slide, so it crossfades with the project's first slide (same full-screen
+  // box, so the two crops simply fade into each other).
+  img ??= document.querySelector('.home-slide.is-current')
   if (img) img.style.viewTransitionName = 'hero'
 })
 

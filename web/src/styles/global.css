@@ -21,17 +21,29 @@
   font-size: 16px;
   --bg: #fff;
   --fg: #000;
-  --muted: #808080;
+  --muted: #666; /* secondary text (card titles, index) — darker than the old #808080 */
   --chip: #e0e0e0;
   /* Translucent controls (slide counter, index view switch) */
-  --glass-bg: rgb(128 128 128 / 0.25);
-  --glass-bg-strong: rgb(128 128 128 / 0.6);
-  --glass-fg: rgb(96 96 96);
+  --glass-bg: rgb(110 110 110 / 0.4);
+  --glass-bg-strong: rgb(110 110 110 / 0.7);
+  --glass-fg: #fff; /* text inside the translucent pills */
   --gap: 0.625rem; /* 10px */
   --gap-l: 1.25rem; /* 20px */
+  /* Outer margins of the site: the regular gaps plus 5px */
+  --edge: calc(var(--gap) + 5px);
+  --edge-l: calc(var(--gap-l) + 5px);
+  /* Column tracks shared by the index grid and the About section (desktop), so the About
+     text spans exactly N index columns. auto-fill keeps empty tracks, so both match. */
+  --grid-cols: repeat(auto-fill, minmax(15.625rem, 1fr));
+  /* Type styles */
+  --size-bold: 1.19rem; /* bold style: 16px at the base size (13.45px root) — scales with it */
+  --lh-bold: 1.3; /* bold 15px style: line-height 130% */
+  --tracking-bold: 0.01em; /* bold 15px style: letter-spacing +1 (1%) */
+  --lh-small: 1.2; /* small style: line-height 120% */
   /* Motion */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1); /* quick start, soft landing */
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-smooth: cubic-bezier(0.45, 0, 0.15, 1); /* page transitions: gentle start, long soft landing */
   --ease: 0.35s var(--ease-out);
   --snap: cubic-bezier(0.2, 0, 0, 1); /* index view switch (matches index.astro) */
   --fade: 0.4s;
@@ -40,8 +52,8 @@
 :root[data-theme='dark'] {
   --bg: #000;
   --fg: #fff;
+  --muted: #808080; /* on black, lighter grey = more visible, so dark mode keeps its grey */
   --chip: #333;
-  --glass-fg: rgb(190 190 190);
   color-scheme: dark;
 }
 @media (max-width: 1512px) {
@@ -139,7 +151,7 @@ button {
   justify-content: space-between;
   align-items: flex-start;
   gap: 1rem;
-  padding: var(--gap);
+  padding: var(--edge);
   color: #fff;
   mix-blend-mode: difference;
   pointer-events: none;
@@ -153,8 +165,9 @@ button {
 }
 .logo,
 .nav-links a {
-  font-size: 1.125rem;
-  line-height: 1.25rem;
+  font-size: var(--size-bold);
+  line-height: var(--lh-bold);
+  letter-spacing: var(--tracking-bold);
   font-weight: 500;
 }
 .nav-links {
@@ -186,7 +199,7 @@ button {
   display: flex;
   gap: var(--gap);
   font-size: 0.75rem;
-  line-height: 0.875rem;
+  line-height: var(--lh-small);
   text-align: left;
 }
 .label__title,
@@ -214,11 +227,11 @@ button {
   display: flex;
   gap: var(--gap-l);
   width: max-content;
-  padding: var(--gap);
+  padding: var(--edge);
 }
 .wheel__item {
   display: block;
-  opacity: 0.3;
+  opacity: 0.4;
   transition:
     opacity 0.3s ease,
     transform 0.1s ease;
@@ -231,7 +244,7 @@ button {
   transform: translateY(-1.5px);
 }
 .wheel__track:hover .wheel__item.is-active:not(:hover) {
-  opacity: 0.3;
+  opacity: 0.4;
 }
 
 .wheel--rotated {
@@ -318,9 +331,33 @@ img[data-lqip].img-cover {
   overflow: hidden;
 }
 
+/* Cursor shown in the centre of the home slider ("Open project"); follows the mouse */
+.cursor-label {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 2000;
+  pointer-events: none;
+  padding: 0.3125rem 0.625rem 0.25rem;
+  border-radius: 1.25rem;
+  background: var(--glass-bg);
+  color: var(--glass-fg);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+  font-size: 0.75rem;
+  line-height: var(--lh-small);
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  will-change: transform;
+}
+.cursor-label.is-visible {
+  opacity: 1;
+}
+
 .slide-counter {
   position: fixed;
-  top: var(--gap);
+  top: var(--edge);
   left: 50%;
   transform: translateX(-50%);
   z-index: 1000;
@@ -331,7 +368,7 @@ img[data-lqip].img-cover {
   backdrop-filter: blur(5px);
   color: var(--glass-fg);
   font-size: 0.75rem;
-  line-height: 0.875rem;
+  line-height: var(--lh-small);
   font-variant-numeric: tabular-nums;
 }
 
@@ -347,7 +384,7 @@ img[data-lqip].img-cover {
   display: flex;
   justify-content: center;
   align-items: center;
-  padding: var(--gap-l);
+  padding: var(--edge-l);
   overflow-y: auto;
   background: var(--bg);
 }
@@ -395,7 +432,7 @@ img[data-lqip].img-cover {
   display: block;
   overflow: hidden;
   color: var(--muted);
-  opacity: 0.5;
+  opacity: 0.6;
   transition:
     opacity 0.3s ease-in-out,
     color 0.3s ease-in-out;
@@ -415,15 +452,24 @@ img[data-lqip].img-cover {
 }
 .grid-page {
   flex: 1;
-  padding-top: 3.75rem;
+  padding-top: calc(3.75rem + 5px);
 }
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(15.625rem, 1fr));
+  grid-template-columns: var(--grid-cols);
   gap: var(--gap);
-  padding: var(--gap);
+  /* Row gap: +10px in the titles-only view (3), +20px in the views with photos (1 and 2). Only the row
+     gap changes, so the column gap stays aligned with the About grid. It eases in step with the
+     view-switch animation (same duration and curve as in pages/projects/index.astro). */
+  row-gap: calc(var(--gap) + 10px);
+  transition: row-gap 0.38s var(--snap);
+  padding: var(--edge);
 }
 /* Views: 2 = images only, 3 = titles only. The switch is animated with a view transition. */
+.grid[data-view='1'],
+.grid[data-view='2'] {
+  row-gap: calc(var(--gap) + 20px);
+}
 .grid[data-view='2'] .card__info,
 .grid[data-view='3'] .card__media {
   display: none;
@@ -441,7 +487,7 @@ img[data-lqip].img-cover {
   z-index: 1001;
   display: flex;
   gap: 0.3125rem;
-  padding: var(--gap);
+  padding: var(--edge);
 }
 /* Translucent "glass" circles, same look as the slide counter on project pages */
 .view-switch__btn,
@@ -511,7 +557,7 @@ img[data-lqip].img-cover {
 .info__inner {
   display: flex;
   gap: var(--gap-l);
-  padding: var(--gap-l);
+  padding: var(--edge-l);
 }
 .info__col {
   display: flex;
@@ -519,10 +565,44 @@ img[data-lqip].img-cover {
   justify-content: space-between;
   gap: var(--gap-l);
 }
+/* Desktop: the About section sits on the same column grid as the index (same tracks, gap
+   and side padding as .grid). The bio runs from column 1 to the middle of column 3, Clients
+   starts on column 4, and Contact follows Clients closer than Clients follows the bio.
+   With c = column width and g = gap:
+     bio width       = 2.5c + 2g  = (5 * area + 2g) / 6 (+30px)  (area = 3c + 2g)
+     bio -> Clients  = 0.5c + g   = (area2 + 3g) / 4             (area2 = 2c + g)
+   Contact follows Clients at half of that distance. */
+@media (min-width: 769px) {
+  .info__inner {
+    display: grid;
+    grid-template-columns: var(--grid-cols);
+    gap: var(--gap);
+    padding: var(--edge-l) var(--edge);
+  }
+  .info__col:first-child {
+    grid-column: span 3;
+  }
+  .info__col:last-child {
+    grid-column: span 2;
+  }
+  .info__inner .info__bio {
+    text-wrap: pretty; /* never leave a single word alone on the last line */
+    max-width: none;
+    width: calc((5 * 100% + 2 * var(--gap)) / 6 + 30px); /* middle of column 3, plus 30px */
+  }
+  .info__inner .info__lists {
+    display: flex;
+    column-gap: calc((100% + 3 * var(--gap)) / 8); /* Clients -> Contact: half the bio -> Clients distance */
+  }
+  .info__inner .info__lists section {
+    flex: none; /* each list is only as wide as its content */
+  }
+}
 .info__bio {
   max-width: 36rem;
-  font-size: 1.125rem;
-  line-height: 1.25rem;
+  font-size: var(--size-bold);
+  line-height: var(--lh-bold);
+  letter-spacing: var(--tracking-bold);
   font-weight: 500;
 }
 .info__lists {
@@ -540,7 +620,7 @@ img[data-lqip].img-cover {
 .info__footer p,
 .info__credits {
   font-size: 0.75rem;
-  line-height: 0.875rem;
+  line-height: var(--lh-small);
   font-weight: 400;
 }
 .info__label {
@@ -557,9 +637,10 @@ img[data-lqip].img-cover {
   position: absolute;
   top: 0;
   right: 0;
-  padding: var(--gap);
-  font-size: 1.125rem;
-  line-height: 1.25rem;
+  padding: var(--edge);
+  font-size: var(--size-bold);
+  line-height: var(--lh-bold);
+  letter-spacing: var(--tracking-bold);
   font-weight: 500;
 }
 .info__close:hover {
@@ -575,14 +656,17 @@ img[data-lqip].img-cover {
   place-content: center;
   gap: var(--gap);
   text-align: center;
-  padding: var(--gap-l);
+  padding: var(--edge-l);
 }
 .not-found h1 {
-  font-size: 1.125rem;
+  font-size: var(--size-bold);
+  line-height: var(--lh-bold);
+  letter-spacing: var(--tracking-bold);
   font-weight: 500;
 }
 .not-found p {
   font-size: 0.75rem;
+  line-height: var(--lh-small);
 }
 
 /* --------------------------------------------------------------------------
@@ -605,7 +689,6 @@ img[data-lqip].img-cover {
   .info__bio,
   .info__close {
     font-size: 0.875rem;
-    line-height: 1rem;
   }
 
   .label,
@@ -615,7 +698,6 @@ img[data-lqip].img-cover {
   .info__footer p,
   .info__credits {
     font-size: 0.625rem;
-    line-height: 0.75rem;
   }
 
   .wheel--rotated {
@@ -632,7 +714,7 @@ img[data-lqip].img-cover {
   }
 
   .related {
-    padding: var(--gap);
+    padding: var(--edge);
   }
   .related__grid {
     grid-template-columns: repeat(2, 1fr);
@@ -726,21 +808,34 @@ img[data-lqip].img-cover {
     mix-blend-mode: normal;
   }
   html:active-view-transition-type(page)::view-transition-new(root) {
-    animation: fade-in 0.3s var(--ease-out) both;
+    animation: fade-in 0.6s var(--ease-smooth) both;
     mix-blend-mode: normal;
   }
   /* The photo you clicked grows into the project's first photo */
   ::view-transition-group(hero) {
-    animation-duration: 0.42s;
-    animation-timing-function: var(--ease-out);
+    animation-duration: 0.8s;
+    animation-timing-function: var(--ease-smooth);
   }
   ::view-transition-old(hero),
   ::view-transition-new(hero) {
     height: 100%;
     object-fit: contain;
     overflow: clip;
+    /* True crossfade: both fade over the same time with the same easing, and the default
+       plus-lighter blend makes them add up to a solid image the whole way through. */
+    animation-duration: 0.7s;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   }
-  .vt-hero {
+  ::view-transition-old(hero) {
+    animation-name: fade-out;
+  }
+  ::view-transition-new(hero) {
+    animation-name: fade-in;
+  }
+  .vt-hero,
+  /* The home page's current slide is the other end of the crossfade when coming back from a
+     project (and the target when arriving from anywhere else) */
+  .home-slide.is-current {
     view-transition-name: hero;
   }
 
@@ -752,8 +847,24 @@ img[data-lqip].img-cover {
   .wheel {
     view-transition-name: wheel;
   }
-  /* NOTE: never name .slide-counter (or anything with backdrop-filter): Chrome then
-     aborts the whole page transition and cuts to the new page. */
+  /* The slide counter has its own layer so it stays above the photo layer. Chrome aborts the
+     transition if a captured layer has a backdrop blur, so the blur is off while one runs
+     (html.vt-running, set in scripts/site.ts). */
+  .slide-counter {
+    view-transition-name: slide-counter;
+  }
+  html.vt-running .slide-counter {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  ::view-transition-group(slide-counter),
+  ::view-transition-new(slide-counter) {
+    animation: none;
+  }
+  ::view-transition-old(slide-counter) {
+    animation: none;
+    opacity: 0;
+  }
   ::view-transition-group(site-header),
   ::view-transition-group(wheel) {
     mix-blend-mode: difference;
@@ -769,8 +880,8 @@ img[data-lqip].img-cover {
     opacity: 0;
   }
   ::view-transition-group(wheel) {
-    animation-duration: 0.32s;
-    animation-timing-function: var(--ease-out);
+    animation-duration: 0.6s;
+    animation-timing-function: var(--ease-smooth);
   }
 
   /* Theme switch: a slow, soft crossfade */

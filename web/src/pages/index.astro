@@ -12,7 +12,12 @@ const projects = await getProjects()
     <div class="home-slider" data-home-slider aria-live="polite">
       {
         projects.map((p, i) => (
-          <figure class:list={['home-slide', {'is-current': i === 0}]} data-slide={i} hidden={i !== 0}>
+          <figure
+            class:list={['home-slide', {'is-current': i === 0}]}
+            data-slide={i}
+            data-href={`/projects/${p.slug}/`}
+            hidden={i !== 0}
+          >
             <Photo
               photo={p.cover}
               fallbackAlt={`${p.title} — ${p.client}, ${p.year}`}
@@ -91,7 +96,18 @@ const projects = await getProjects()
     warm([slides[(current + 1) % n], slides[(current - 1 + n) % n]])
   }
 
-  attachGestures(slider, {next: () => go(1), prev: () => go(-1)})
+  const openProject = () => {
+    const href = slides[shown].dataset.href
+    if (href) location.href = href
+  }
+  attachGestures(slider, {next: () => go(1), prev: () => go(-1), open: openProject})
+  // Enter opens the project on screen (keyboard users)
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.altKey || e.metaKey || e.ctrlKey) return
+    if (document.documentElement.classList.contains('info-open')) return
+    if ((e.target as Element).closest('a, button, input, textarea, select, [contenteditable]')) return
+    openProject()
+  })
 
   // Hovering a project title previews its cover
   items.forEach((el) => {

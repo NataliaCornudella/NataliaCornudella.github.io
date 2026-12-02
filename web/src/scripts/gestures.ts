@@ -1,26 +1,60 @@
 // Click-left/right, arrow keys and swipe navigation for the sliders, plus slide crossfades.
 
-type Handlers = {next: () => void; prev: () => void}
+type Handlers = {
+  next: () => void
+  prev: () => void
+  /** Optional centre zone: clicking the middle of the area calls this (home page: open the project) */
+  open?: () => void
+}
+type Options = {openLabel?: string}
+
+/** With an `open` handler the area has three zones: the outer 35% on each side go back/forward, the middle 30% opens. */
+const SIDE_ZONE = 0.35
 
 const SWIPE_THRESHOLD = 50
 
 const infoOpen = () => document.documentElement.classList.contains('info-open')
 export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
-export function attachGestures(area: HTMLElement, {next, prev}: Handlers) {
-  // Click halves + matching cursor
-  const isLeft = (clientX: number) => {
+export function attachGestures(area: HTMLElement, {next, prev, open}: Handlers, {openLabel = 'Open project'}: Options = {}) {
+  // Click zones + matching cursor
+  type Zone = 'prev' | 'open' | 'next'
+  const zoneAt = (clientX: number): Zone => {
     const r = area.getBoundingClientRect()
-    return clientX - r.left < r.width / 2
+    const x = (clientX - r.left) / r.width
+    if (!open) return x < 0.5 ? 'prev' : 'next'
+    return x < SIDE_ZONE ? 'prev' : x > 1 - SIDE_ZONE ? 'next' : 'open'
   }
   area.addEventListener('click', (e) => {
     if ((e.target as Element).closest('a, button')) return
-    isLeft(e.clientX) ? prev() : next()
+    const z = zoneAt(e.clientX)
+    z === 'prev' ? prev() : z === 'next' ? next() : open?.()
   })
+
+  // The centre zone's cursor: a small "Open project" label that follows the mouse
+  let label: HTMLElement | null = null
+  if (open) {
+    label = document.createElement('div')
+    label.className = 'cursor-label'
+    label.textContent = openLabel
+    label.setAttribute('aria-hidden', 'true')
+    document.body.append(label)
+  }
+  const hideLabel = () => label?.classList.remove('is-visible')
   area.addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'mouse') return
-    area.style.cursor = isLeft(e.clientX) ? 'w-resize' : 'e-resize'
+    const z = zoneAt(e.clientX)
+    if (z === 'open' && label) {
+      area.style.cursor = 'none'
+      label.style.transform = `translate(${e.clientX}px, ${e.clientY}px) translate(-50%, -50%)`
+      label.classList.add('is-visible')
+    } else {
+      area.style.cursor = z === 'prev' ? 'w-resize' : 'e-resize'
+      hideLabel()
+    }
   })
+  area.addEventListener('pointerleave', hideLabel)
+  document.addEventListener('visibilitychange', hideLabel)
 
   // Arrow keys
   document.addEventListener('keydown', (e) => {
