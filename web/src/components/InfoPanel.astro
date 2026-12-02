@@ -10,7 +10,8 @@ interface Props {
 const {settings, mode} = Astro.props
 const telHref = settings.phone ? `tel:${settings.phone.replace(/\s/g, '').replace(/^00/, '+')}` : undefined
 const igHandle = settings.instagram?.match(/instagram\.com\/([^/?#]+)/)?.[1]
-const year = new Date().getFullYear()
+// Year of the build, but never earlier than 2027 (the copyright the site is meant to show now)
+const year = Math.max(new Date().getFullYear(), 2027)
 const credits = {label: 'www.acanovas.info', href: 'https://www.acanovas.info/'}
 ---
 
